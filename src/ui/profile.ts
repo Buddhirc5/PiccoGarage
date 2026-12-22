@@ -31,18 +31,10 @@ export function showProfile(): void {
     else if (r === 'unavailable') toast('Open the browser menu and choose “Install app” or “Add to Home screen”.', 5000);
   } }, icon('install', 20), h('div', {}, h('b', {}, 'Install the app'), h('span', {}, isIOS() ? 'Share → Add to Home Screen' : canPrompt() ? 'One tap, full screen, faster loading' : 'Add it to your home screen')), icon('chevR', 18));
 
-  shell('profile', h('div.profile2', {},
-    h('div.ph', {},
+  shell('profile', h('div.profile2.panes', {},
+    h('div.pside.pane', {}, h('div.ph', {},
       h('div.lvl2', { style: `--p:${Math.round(li.pct * 100)}%` }, h('b', {}, String(li.level)), h('span', {}, 'LEVEL')),
       h('div', {}, h('h1', {}, 'Driver'), h('p', {}, `${fmtNum(li.into)} / ${fmtNum(li.next)} XP to level ${li.level + 1}`))),
-    h('div.grid2', {},
-      tile('Stars', `${totalStars()} / ${EVENTS.length * 3}`), tile('Races won', fmtNum(progress.wins)),
-      tile('Distance', `${progress.km.toFixed(1)} km`), tile('Drives', fmtNum(progress.drives)),
-      tile('Best drift', fmtNum(progress.driftBest)), tile('Near misses', fmtNum(progress.nearMisses)),
-      tile('Passengers', fmtNum(progress.passengers)), tile('Police escapes', fmtNum(progress.escapes)),
-      tile('Vehicles', `${progress.owned.length} / ${VEHICLES.length}`), tile('Overtakes', fmtNum(progress.overtakes))),
-    h('div.sec-t', {}, `Achievements · ${got} of ${BADGES.length}`),
-    h('div.badges2', {}, ...BADGES.map((b) => h('div', { class: `bdg${b.ok() ? ' got' : ''}` }, h('i', {}, icon(b.ok() ? b.ic : 'lock', 20)), h('b', {}, b.name), h('span', {}, b.desc)))),
     h('div.rows2', {},
       install,
       h('button.rowb', { onclick: async () => {
@@ -51,6 +43,14 @@ export function showProfile(): void {
         try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(`${data.text} ${data.url}`); toast('Link copied'); } } catch { /* cancelled */ }
       } }, icon('share', 20), h('div', {}, h('b', {}, 'Share the game'), h('span', {}, 'Send it to friends on WhatsApp')), icon('chevR', 18)),
       h('button.rowb', { onclick: () => openSettings() }, icon('gear', 20), h('div', {}, h('b', {}, 'Settings'), h('span', {}, 'Controls, sound, graphics')), icon('chevR', 18)),
-      h('div.signin', {}, icon('user', 18), h('span', {}, 'Sign-in, cloud saves and leaderboards are coming soon. Your progress is saved on this device.'))),
+      h('div.signin', {}, icon('user', 18), h('span', {}, 'Sign-in, cloud saves and leaderboards are coming soon. Your progress is saved on this device.')))),
+    h('div.pmain.pane', {}, h('div.grid2', {},
+      tile('Stars', `${totalStars()} / ${EVENTS.length * 3}`), tile('Races won', fmtNum(progress.wins)),
+      tile('Distance', `${progress.km.toFixed(1)} km`), tile('Drives', fmtNum(progress.drives)),
+      tile('Best drift', fmtNum(progress.driftBest)), tile('Near misses', fmtNum(progress.nearMisses)),
+      tile('Passengers', fmtNum(progress.passengers)), tile('Police escapes', fmtNum(progress.escapes)),
+      tile('Vehicles', `${progress.owned.length} / ${VEHICLES.length}`), tile('Overtakes', fmtNum(progress.overtakes))),
+    h('div.sec-t', {}, `Achievements · ${got} of ${BADGES.length}`),
+    h('div.badges2', {}, ...BADGES.map((b) => h('div', { class: `bdg${b.ok() ? ' got' : ''}` }, h('i', {}, icon(b.ok() ? b.ic : 'lock', 20)), h('b', {}, b.name), h('span', {}, b.desc))))),
   ));
 }

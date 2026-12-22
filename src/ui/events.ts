@@ -41,16 +41,16 @@ export function showEvents(): void {
     draw(); return s;
   };
 
-  shell('events', h('div.events', {},
+  shell('events', h('div.events.panes', {}, h('div.col.pane', {},
     h('h1.pg', {}, 'Events'),
     h('section.card2', {}, h('div.c2h', {}, icon('gift', 18), h('b', {}, 'Daily reward'), h('span', {}, `Streak ${d.streak} day${d.streak === 1 ? '' : 's'}`)), days, claim),
-    h('section.card2', {}, h('div.c2h', {}, icon('target', 18), h('b', {}, 'Daily challenges'), h('span', {}, 'Resets at midnight')), chList),
+    h('section.card2', {}, h('div.c2h', {}, icon('target', 18), h('b', {}, 'Daily challenges'), h('span', {}, 'Resets at midnight')), chList)), h('div.col.pane', {},
     weekly ? h('button.evcard', { style: `--img:url(${CITIES.find((c) => c.id === weekly.city)!.image})`, onclick: () => nav.prerace(weekly.id) },
       h('div.evtop', {}, h('span.tag', {}, icon('trophy', 14), 'Weekly event'), h('span.tag.boss', {}, '2× rewards')),
       h('div.evbot', {}, h('span.kick', {}, TYPE_INFO[weekly.type].name), h('b', {}, weekly.title), h('div.evgo', {}, h('span', {}, icon('coin', 14), fmtNum(weekly.reward.coins * 2)), h('i', {}, icon('play', 18))))) : null,
     h('section.card2', {}, h('div.c2h', {}, icon('road', 18), h('b', {}, 'Free roam'), h('span', {}, 'No timer')), cityChips,
       pick([['day', 'Day', 'sun'], ['dusk', 'Dusk', 'sunset'], ['night', 'Night', 'moon']], () => freeTime, (v) => { freeTime = v; }),
       pick([['clear', 'Clear', 'cloud'], ['rain', 'Rain', 'rain']], () => freeWeather, (v) => { freeWeather = v; }),
-      h('button.cta', { onclick: () => nav.free(progress.freeCity) }, h('span', {}, 'Start free roam'), h('i', {}, icon('right', 20)))),
+      h('button.cta', { onclick: () => nav.free(progress.freeCity) }, h('span', {}, 'Start free roam'), h('i', {}, icon('right', 20))))),
   ));
 }

@@ -112,15 +112,22 @@ export async function loadModel(url: string, shareMaterial = false, lod = false,
         ph.clearcoat = 0.85; ph.clearcoatRoughness = 0.07;
         mat = ph;
       } else mat = src.clone();
-      // Repaint only the bodywork: bright, colourless (white) paint takes the tint; glass, tyres and stripes keep theirs.
+      // Repaint only the bodywork: bright, colourless, non-metallic paint takes the tint; glass, chrome, tyres and stripes keep theirs.
       mat.onBeforeCompile = (sh) => {
         sh.uniforms.uTint = tint; sh.uniforms.uFinish = finish;
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; uniform vec3 uFinish;')
           .replace('#include <map_fragment>', `#include <map_fragment>
-            float paintW;
+            float paintW, glassW = 0.0;
             { float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)); float mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
               paintW = smoothstep(0.2, 0.42, mx) * (1.0 - smoothstep(0.1, 0.28, (mx - mn) / max(mx, 0.001)));
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mx) * uTint, paintW); }`)
+              #if defined(USE_METALNESSMAP) && defined(USE_ROUGHNESSMAP)
+              // glass and chrome are metallic, whitewall tyres and lamps are rough: never repaint them
+              float mt = texture2D(metalnessMap, vMetalnessMapUv).b, rg = texture2D(roughnessMap, vRoughnessMapUv).g;
+              paintW *= (1.0 - smoothstep(0.08, 0.24, mt)) * (1.0 - smoothstep(0.32, 0.6, rg));
+              // pale, semi-metallic and mirror-smooth is window glass: make it dark so it reads as glass, not a grey panel
+              glassW = smoothstep(0.35, 0.55, mn) * smoothstep(0.14, 0.24, mt) * (1.0 - smoothstep(0.5, 0.75, mt)) * (1.0 - smoothstep(0.04, 0.1, rg));
+              #endif
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mx) * uTint, paintW) * (1.0 - 0.9 * glassW); }`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, uFinish.y, paintW * uFinish.x);')
           .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, uFinish.z, paintW * uFinish.x);')
           .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= paintW * (1.0 - step(0.85, uFinish.y));\n#endif');

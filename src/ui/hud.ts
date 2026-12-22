@@ -54,7 +54,8 @@ function buildHud(drive: Drive) {
   const speedo = h('div.speedo', { html: `<svg viewBox="0 0 120 120">${ring('trk', 52, 5)}${ring('val', 52, 5)}${ring('rpm', 44, 2.5)}</svg>` }, h('div.rd', {}, speedB, h('span', {}, 'KM/H')), gearEl);
   const valRing = speedo.querySelector<SVGCircleElement>('.val')!, rpmRing = speedo.querySelector<SVGCircleElement>('.rpm')!;
   const mini = h<HTMLCanvasElement>('canvas.minimap.hglass', { width: 208, height: 208 });
-  const objective = h('div.obj.hglass');
+  const oPos = h('b.o-pos.num'), oGoal = h('span.o-goal'), oExtra = h('span.o-extra.num'), oTime = h('b.o-time.num'), oBar = h('i.o-bar');
+  const objective = h('div.obj.hglass', {}, oPos, oGoal, oExtra, oTime, oBar);
   const pills = h('div.tc', {}, objective);
   const flash = h('div.flash'), count = h('div.count');
   const combo = h('div.combo', {}, h('b.num', {}, '0'), h('span', {}, 'DRIFT'), h('i', {}, 'x1'));
@@ -174,12 +175,12 @@ function buildHud(drive: Drive) {
   root.classList.toggle('nopost', !drive.post);
   // only touch the DOM when a value visibly changes (iOS restyles on every write)
   const memo = new Map<object, string>();
-  const put = (el: HTMLElement | SVGElement, key: 'dash' | 'text' | 'display', v: string) => {
+  const put = (el: HTMLElement | SVGElement, key: 'dash' | 'text' | 'display' | 'scale', v: string) => {
     const k = memo.get(el as object) ?? '';
     const tag = key + ':' + v;
     if (k === tag) return;
     memo.set(el as object, tag);
-    if (key === 'dash') el.style.strokeDasharray = v; else if (key === 'text') el.textContent = v; else el.style.display = v;
+    if (key === 'dash') el.style.strokeDasharray = v; else if (key === 'text') el.textContent = v; else if (key === 'scale') el.style.transform = `scaleX(${v})`; else el.style.display = v;
   };
   const q = (x: number) => Math.round(x * 200) / 200;
   let lastCount = -1, raf = 0, alive = true, lastSpeed = '', lastT = performance.now(), mmF = -1;
@@ -198,13 +199,13 @@ function buildHud(drive: Drive) {
     root.classList.toggle('incab', drive.camMode === 1);
     root.classList.toggle('boosting', s.boosting);
     // top centre
-    const parts: string[] = [];
-    if (s.race) parts.push(`P${s.race.pos}/${s.race.total}`, s.race.laps > 1 ? `Lap ${s.race.lap}/${s.race.laps}` : `${Math.round(s.race.progress * 100)}%`);
-    if (s.timer !== null) parts.push(`⏱ ${fmtTime(s.timer)}`); else if (spec.type !== 'free') parts.push(fmtTime(s.time));
-    if (s.scoreLabel) parts.push(`${s.scoreLabel} ${fmtNum(s.score)}`);
-    if (spec.type === 'free') parts.push(`${fmtNum(s.coins)} coins`, `${s.km.toFixed(1)} km`);
-    const txt = `${s.objective}${parts.length ? '  ·  ' + parts.join('  ·  ') : ''}`;
-    if (objective.textContent !== txt) objective.textContent = txt;
+    put(oPos, 'text', s.race ? `${s.race.pos}/${s.race.total}` : '');
+    put(oGoal, 'text', s.objective);
+    put(oExtra, 'text', s.scoreLabel ? `${s.scoreLabel} ${fmtNum(s.score)}` : s.race && s.race.laps > 1 ? `Lap ${s.race.lap}/${s.race.laps}` : spec.type === 'free' ? `${fmtNum(s.coins)} coins · ${s.km.toFixed(1)} km` : '');
+    put(oTime, 'text', s.timer !== null ? fmtTime(s.timer) : spec.type !== 'free' ? fmtTime(s.time) : '');
+    oTime.classList.toggle('low', s.timer !== null && s.timer < 10);
+    oPos.classList.toggle('first', s.race?.pos === 1);
+    if (s.race) put(oBar, 'scale', q(Math.min(1, s.race.progress)).toFixed(3));
     // drift combo
     combo.classList.toggle('on', s.drift.active);
     if (s.drift.active) { put(combo.children[0] as HTMLElement, 'text', fmtNum(s.drift.score)); put(combo.children[2] as HTMLElement, 'text', `x${s.drift.mult}`); }
@@ -258,12 +259,12 @@ function buildHud(drive: Drive) {
       h('div.sheet', {},
         h('div.sh-head', {}, h('h2', {}, 'Paused'), h('span.tag', {}, TYPE_INFO[spec.type].name)),
         h('p.hintt', {}, spec.type === 'free' ? 'Free roam. End the drive whenever you like to bank your coins.' : TYPE_INFO[spec.type].rules),
-        h('div.acts3', {},
-          h('button.pbtn.r', { onclick: close }, icon('play', 17), 'Resume'),
-          spec.type !== 'free' ? h('button.pbtn', { onclick: () => { scrim.remove(); cleanup(); void startDrive(spec, veh.id); } }, icon('rotate', 17), 'Restart') : null,
-          h('button.pbtn', { onclick: () => openSettings(() => buildSteer()) }, icon('gear', 17), 'Settings'),
-          h('button.pbtn', { onclick: () => { scrim.remove(); openPhoto(drive, root, () => openPause()); } }, icon('camera', 17), 'Photo'),
-          h('button.pbtn', { onclick: () => { scrim.remove(); finish(true); } }, icon('flag', 17), spec.type === 'free' ? 'End drive' : 'Quit event')),
+        h('button.cta', { onclick: close }, h('span', {}, 'Resume'), h('i', {}, icon('play', 20))),
+        h('div.pgrid', {},
+          spec.type !== 'free' ? h('button.ptile', { onclick: () => { scrim.remove(); cleanup(); void startDrive(spec, veh.id); } }, icon('rotate', 21), 'Restart') : null,
+          h('button.ptile', { onclick: () => openSettings(() => buildSteer()) }, icon('gear', 21), 'Settings'),
+          h('button.ptile', { onclick: () => { scrim.remove(); openPhoto(drive, root, () => openPause()); } }, icon('camera', 21), 'Photo'),
+          h('button.ptile', { onclick: () => { scrim.remove(); finish(true); } }, icon('flag', 21), spec.type === 'free' ? 'End drive' : 'Quit event')),
       ));
     root.append(scrim);
   }

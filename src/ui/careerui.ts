@@ -33,8 +33,8 @@ export function showCareer(arg?: string): void {
         h('small', {}, icon('coin', 12), e.reward.coins.toLocaleString(), e.reward.gems ? h('em', {}, icon('gem', 12), String(e.reward.gems)) : null, h('em', {}, `PR ${e.minPR}`))),
       stars(st));
   }));
-  shell('career', h('div.career', {},
-    h('div.ch-head', {}, h('h1', {}, 'Career'), h('span.tag', {}, icon('star', 14), `${total} / ${EVENTS.length * 3}`)),
-    chips, list));
+  shell('career', h('div.career.panes', {},
+    h('div.cside.pane', {}, h('div.ch-head', {}, h('h1', {}, 'Career'), h('span.tag', {}, icon('star', 14), `${total} / ${EVENTS.length * 3}`)),
+    chips), h('div.clist.pane', {}, list)));
   document.querySelector('.chap.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }

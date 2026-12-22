@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { DEBUG_HOOKS } from '../config';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { settings } from './settings';
 import { Post, type Look, type PostParams } from './post';
 
@@ -21,7 +20,6 @@ export interface Stage {
 let renderer: THREE.WebGLRenderer;
 let canvas: HTMLCanvasElement;
 let stage: Stage | null = null;
-let envTex: THREE.Texture | null = null;
 let last = 0, time = 0;
 let post: Post | null = null;
 let prevNow = 0;
@@ -63,14 +61,32 @@ function ensurePost() {
   if (!post && settings.quality !== 'low') post = new Post(settings.quality === 'high' ? 4 : 2, settings.quality === 'high' ? 5 : 4);
 }
 
-/** Shared studio-style environment map for reflections on paint and chrome. */
-export function environment(): THREE.Texture {
-  if (!envTex) {
-    const pm = new THREE.PMREMGenerator(renderer);
-    envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    pm.dispose();
-  }
-  return envTex;
+/**
+ * Car-studio reflections for the showroom: a dark room with long overhead
+ * softboxes, side strips and a red kicker behind. Bright narrow sources on
+ * black are what draw the crisp highlight lines along bodywork.
+ * Usage: `scene.environment = studioEnvironment()` (built once, then shared).
+ */
+let studioTex: THREE.Texture | null = null;
+export function studioEnvironment(): THREE.Texture {
+  if (studioTex) return studioTex;
+  const sc = new THREE.Scene();
+  const own: (THREE.BufferGeometry | THREE.Material)[] = [];
+  const add = (geo: THREE.BufferGeometry, color: number, power: number, x: number, y: number, z: number, side: THREE.Side = THREE.DoubleSide) => {
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side });
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.lookAt(0, 0, 0); sc.add(m); own.push(geo, mat);
+  };
+  add(new THREE.BoxGeometry(40, 24, 40), 0x24242a, 1, 0, 6, 0, THREE.BackSide);
+  add(new THREE.PlaneGeometry(4, 22), 0xffffff, 9, -5, 13, 2);
+  add(new THREE.PlaneGeometry(4, 22), 0xffffff, 9, 5, 13, 2);
+  add(new THREE.PlaneGeometry(2.4, 9), 0xfff1e6, 7, -15, 5, 9);
+  add(new THREE.PlaneGeometry(2.4, 9), 0xeaf2ff, 7, 15, 5, 9);
+  add(new THREE.PlaneGeometry(16, 3), 0xffffff, 3.2, 0, 5, 17);
+  add(new THREE.PlaneGeometry(26, 5), 0xff3322, 3.4, 0, 3, -18);
+  const pm = new THREE.PMREMGenerator(renderer);
+  studioTex = pm.fromScene(sc, 0.012).texture;
+  pm.dispose(); own.forEach((o) => o.dispose());
+  return studioTex;
 }
 
 /**
@@ -97,6 +113,7 @@ export function skyEnvironment(sky: THREE.Mesh, sunOffset: THREE.Vector3, sunCol
 
 export function setStage(s: Stage | null): void {
   stage = s;
+  renderer.domElement.style.transform = renderer.domElement.style.opacity = ''; // a scrolled menu may have moved it
   scale = 1; pace.acc = pace.n = pace.slow = pace.fast = 0; pace.settle = 1.5;
   if (s?.post) ensurePost();
   renderer.setPixelRatio(capRatio());

@@ -43,13 +43,43 @@ export function vehicleBadge(id = progress.vehicle): HTMLElement {
   return h('span.pr', {}, h('i', { class: `cls ${classOf(pr)}` }, classOf(pr)), h('b.num', {}, String(pr)), ' PR');
 }
 
-/** Standard tab screen: top bar, scrolling content, bottom tab bar. */
+/**
+ * Standard tab screen: top bar, scrolling content, tabs (bottom bar in
+ * portrait, side rail in landscape). The frame survives a tab change; only the
+ * content is swapped, so the bar never flickers and its marker can slide.
+ */
 export function shell(tab: Tab, content: HTMLElement, opts: { stage?: boolean; backdrop?: HTMLElement | null; cls?: string } = {}): HTMLElement {
   if (!opts.stage) setStage(null);
-  setBackdrop(opts.backdrop ?? null);
+  setBackdrop(opts.backdrop ?? (opts.stage ? null : h('div.ambient')));
   document.body.className = `menu${opts.stage ? ' stage3d' : ''}`;
-  const bar = h('nav.tabs', {}, ...TABS.map((t) => h('button', { class: t.id === tab ? 'on' : '', 'aria-label': t.label, onclick: () => { if (t.id !== tab) { sfx.tap(); nav.tab(t.id); } } }, icon(t.ic, 21), h('span', {}, t.label))));
-  const screen = h('div', { class: `screen tabbed ${opts.cls ?? ''}`.trim() }, topBar(), h('div.tcontent', {}, content), bar);
-  mount(screen);
+  const at = TABS.findIndex((t) => t.id === tab);
+  const body = h('div.tcontent', { 'data-tab': tab }, content);
+  if (opts.stage) {
+    // portrait: the vehicle drifts up and fades as the page scrolls over it
+    const gl = document.getElementById('gl')!;
+    body.addEventListener('scroll', () => {
+      const y = body.scrollTop;
+      gl.style.transform = y > 0 ? `translateY(${-y * 0.4}px)` : '';
+      gl.style.opacity = y > 0 ? String(Math.max(0.12, 1 - y / (body.clientHeight * 0.4))) : '';
+    }, { passive: true });
+  }
+  let screen = document.querySelector<HTMLElement>('#ui > .screen.tabbed');
+  if (screen) {
+    const from = +(screen.style.getPropertyValue('--at') || 0);
+    screen.querySelector('.tbar')!.replaceWith(topBar());
+    body.style.setProperty('--from', String(Math.sign(at - from)));
+    screen.querySelector('.tcontent')!.replaceWith(body);
+  } else {
+    const bar = h('nav.tabs', { 'aria-label': 'Main' }, h('i.mark', { 'aria-hidden': 'true' }), ...TABS.map((t) => h('button', { 'data-id': t.id, 'aria-label': t.label, onclick: () => { if (!bar.querySelector(`[data-id=${t.id}].on`)) { sfx.tap(); nav.tab(t.id); } } }, icon(t.ic, 21), h('span', {}, t.label))));
+    screen = h('div.screen.tabbed', {}, topBar(), body, bar);
+    mount(screen);
+  }
+  screen.className = `screen tabbed ${opts.cls ?? ''}`.trim();
+  screen.style.setProperty('--at', String(at));
+  screen.querySelectorAll<HTMLElement>('.tabs button').forEach((b) => {
+    const on = b.dataset.id === tab;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   return screen;
 }

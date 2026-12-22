@@ -19,7 +19,7 @@ export function showPrerace(id: string): void {
   if (!eligible.find((v) => v.id === progress.vehicle) && eligible[0]) { progress.vehicle = eligible[0].id; save(); }
   const weekly = e.id === live.weeklyEvent;
   setStage(null); setBackdrop(null);
-  document.body.className = 'menu';
+  document.body.className = 'menu wide';
 
   const vpick = h('div.vpick');
   const prRow = h('div.prrow');
@@ -67,8 +67,8 @@ export function showPrerace(id: string): void {
       h('div.sec-t', {}, e.kind === 'any' ? 'Choose your ride' : `Choose your ${e.kind === 'bus' ? 'bus' : 'three-wheeler'}`),
       vpick, prRow,
       e.type !== 'free' ? payday() : null,
-      h('button.cta', { onclick: start }, h('span', {}, e.type === 'free' ? 'Start driving' : 'Start event'), h('i', {}, icon('play', 20))),
     ),
+    h('div.pr-foot', {}, h('button.cta', { onclick: start }, h('span', {}, e.type === 'free' ? 'Start driving' : 'Start event'), h('i', {}, icon('play', 20)))),
   ));
   void vehicle;
 }

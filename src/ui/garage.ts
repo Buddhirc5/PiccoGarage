@@ -2,22 +2,22 @@ import { track } from '../core/track';
 import { horn, setCustomHorn, hasCustomHorn, ui as sfx, unlockAudio, fx } from '../core/audio';
 import { setStage } from '../core/renderer';
 import { FINISHES, GLOWS, HORNS, MAX_LEVEL, TINTS, UPGRADES, VEHICLES } from '../game/data';
-import { buyUpgrade, buyVehicle, canBuyVehicle, classOf, nextUpgradeCost, progress, save, saveBlob, stats, totalStars, unlockGems, unlockWithGems } from '../game/progress';
+import { buyUpgrade, buyVehicle, canBuyVehicle, nextUpgradeCost, progress, save, saveBlob, stats, upgradeGain, totalStars, unlockGems, unlockWithGems } from '../game/progress';
 import { fmtNum, h, toast } from './dom';
 import { icon } from './icons';
 import { shell, vehicleBadge } from './nav';
-import { showroom } from './showroom';
+import { showroom, type Shot } from './showroom';
 
 type GTab = 'tune' | 'paint' | 'glow' | 'horn' | 'plate';
 let tab: GTab = 'tune';
+/** Each tab gets the camera angle that shows off what you are changing. */
+const ANGLE: Record<GTab, Shot> = { tune: 'hero', paint: 'side', glow: 'low', horn: 'front', plate: 'front' };
 
 export function showGarage(): void {
   const stage = showroom();
   let idx = Math.max(0, VEHICLES.findIndex((v) => v.id === progress.vehicle));
   const cur = () => VEHICLES[idx];
 
-  const giant = h('div.giant', { 'aria-hidden': 'true' });
-  const backdrop = h('div.gbg', {}, giant, h('div.halo'));
   const head = h('div.vname');
   const statRow = h('div.stats');
   const dots = h('div.dots');
@@ -28,18 +28,16 @@ export function showGarage(): void {
 
   const renderHead = () => {
     const v = cur(), s = stats(v.id), owned = progress.owned.includes(v.id);
-    giant.textContent = v.big;
-    giant.style.fontSize = `${Math.min(40, 92 / (v.big.length * 0.46))}cqw`;
-    giant.style.animation = 'none'; void giant.offsetWidth; giant.style.animation = '';
-    head.replaceChildren(h('div', {}, h('h2', {}, v.name), h('div.vmeta', {}, vehicleBadge(v.id), h('span.kind', {}, v.kind === 'bus' ? 'Bus' : 'Three-wheeler'))), h('span.idx', {}, `${idx + 1} / ${VEHICLES.length}`));
+    head.replaceChildren(h('div', {}, h('h2', {}, v.name), h('div.vmeta', {}, vehicleBadge(v.id), h('span.kind', {}, v.kind === 'bus' ? 'Bus' : 'Three-wheeler'))), progress.vehicle === v.id ? h('span.inuse', {}, icon('check', 14), 'In use') : h('span.idx', {}, `${idx + 1} / ${VEHICLES.length}`));
     statRow.replaceChildren(
       h('div', {}, h('span', {}, 'Top speed'), h('b.num', {}, `${Math.round(s.top)} km/h`)),
       h('div', {}, h('span', {}, '0-60'), h('b.num', {}, `${(60 / 3.6 / s.accel).toFixed(1)} s`)),
       h('div', {}, h('span', {}, 'Drift'), h('b.num', {}, `${Math.round(s.drift * 100)}`)));
-    dots.replaceChildren(...VEHICLES.map((_, i) => h('i', { class: i === idx ? 'on' : '' })));
+    dots.replaceChildren(...VEHICLES.map((d, i) => h('i', { class: `${i === idx ? 'on' : ''}${progress.owned.includes(d.id) ? '' : ' no'}` })));
+    action.style.display = owned && progress.vehicle === v.id ? 'none' : '';
     const st = canBuyVehicle(v.id);
     action.replaceChildren(owned
-      ? (progress.vehicle === v.id ? h('div.inuse', {}, icon('check', 16), 'Your current ride') : h('button.cta', { onclick: () => { progress.vehicle = v.id; save(); fx.fare(); renderHead(); } }, h('span', {}, 'Drive this'), h('i', {}, icon('check', 20))))
+      ? (progress.vehicle === v.id ? '' : h('button.cta', { onclick: () => { progress.vehicle = v.id; save(); fx.fare(); renderHead(); } }, h('span', {}, 'Drive this'), h('i', {}, icon('check', 20))))
       : st === 'locked' ? h('div.lockrow', {},
         h('div.inuse.lock', {}, icon('lock', 16), `${v.stars} stars to unlock · you have ${totalStars()}`),
         h('button', { class: `pbtn gembtn${progress.gems >= unlockGems(v.id) ? '' : ' off'}`, onclick: () => {
@@ -82,7 +80,7 @@ export function showGarage(): void {
         const card = h('button', { class: `ocard${cost !== null && progress.coins < cost ? ' cant' : ''}`, style: st(i) },
           h('b', {}, icon(u.id === 'engine' ? 'bolt' : u.id === 'brakes' ? 'disc' : u.id === 'tyres' ? 'tyre' : u.id === 'turbo' ? 'nitro' : 'gear', 17), u.name),
           h('div.lv', {}, ...Array.from({ length: MAX_LEVEL }, (_, k) => h('i', { class: k < lv ? 'on' : '' }))),
-          h('span.price', {}, cost === null ? 'Maxed' : `${fmtNum(cost)}`));
+          h('span.price', {}, ...(cost === null ? ['Maxed'] : [icon('coin', 13), fmtNum(cost), h('em', {}, `+${upgradeGain(v.id, u.id)} PR`)])));
         card.addEventListener('click', () => {
           if (cost === null) return;
           const before = stats(v.id).pr;
@@ -130,25 +128,27 @@ export function showGarage(): void {
 
   const go = (d: number) => { idx = (idx + d + VEHICLES.length) % VEHICLES.length; sfx.select(); stage.show(cur().id); renderHead(); renderOpts(); track('vehicle', { vehicle: cur().id }); };
   for (const [t, label, ic] of [['tune', 'Performance', 'bolt'], ['paint', 'Paint', 'paint'], ['glow', 'Underglow', 'glow'], ['horn', 'Horn', 'horn'], ['plate', 'Name', 'pin']] as const)
-    chips.append(h('button', { class: 'chip', 'data-t': t, onclick: () => { tab = t; sfx.tap(); renderOpts(); } }, icon(ic, 16), label));
+    chips.append(h('button', { class: 'chip', 'data-t': t, onclick: () => { tab = t; sfx.tap(); stage.shot(ANGLE[t]); renderOpts(); } }, icon(ic, 16), label));
 
-  const stageEl = h('div.stagez', {},
+  const stand = h('div.stand');
+  const stageEl = h('div.stagez.pane', {}, stand,
     h('button.cbtn.arrow.l', { 'aria-label': 'Previous vehicle', onclick: () => go(-1) }, icon('chevL', 22)),
     h('button.cbtn.arrow.r', { 'aria-label': 'Next vehicle', onclick: () => go(1) }, icon('chevR', 22)),
     dots);
+  // arrow keys browse the vehicles on a computer
+  stageEl.tabIndex = 0; stageEl.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
   let drag: { x: number; x0: number; t: number } | null = null;
-  stageEl.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('button')) return; drag = { x: e.clientX, x0: e.clientX, t: Date.now() }; stage.spin = 0; });
-  stageEl.addEventListener('pointermove', (e) => { if (drag) { stage.yaw += (e.clientX - drag.x) * 0.01; drag.x = e.clientX; } });
+  stageEl.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('button')) return; drag = { x: e.clientX, x0: e.clientX, t: Date.now() }; try { stageEl.setPointerCapture(e.pointerId); } catch { /* */ } stage.grab(); });
+  stageEl.addEventListener('pointermove', (e) => { if (drag) { stage.drag(e.clientX - drag.x); drag.x = e.clientX; } });
   const end = (e: PointerEvent) => {
     if (!drag) return;
     const dx = e.clientX - drag.x0, fast = Date.now() - drag.t < 300;
     if (fast && Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-    drag = null; stage.spin = 0.3;
+    drag = null; stage.release();
   };
   stageEl.addEventListener('pointerup', end); stageEl.addEventListener('pointercancel', end);
 
-  shell('garage', h('div.garage', {}, stageEl, h('div.info', {}, head, statRow, action, chips, opts), file), { stage: true, backdrop });
-  setStage(stage);
+  shell('garage', h('div.garage.panes', {}, stageEl, h('div.info.pane', {}, head, statRow, action, chips, opts), file), { stage: true });
+  setStage(stage); stage.frame(stand, ANGLE[tab]);
   stage.show(cur().id); renderHead(); renderOpts();
-  void classOf;
 }

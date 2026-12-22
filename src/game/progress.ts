@@ -162,6 +162,14 @@ export function stats(id: VehicleId) {
   return { top, accel, brake, steer, grip, boost, drift: v.drift, pr,
     bars: { speed: top / 160, accel: accel / 7, braking: brake / 15, handling: (steer * grip) / 7 } };
 }
+/** PR the next level of an upgrade would add (for the garage cards). */
+export function upgradeGain(id: VehicleId, up: UpgradeId): number {
+  const lv = progress.garage[id].up;
+  if (lv[up] >= MAX_LEVEL) return 0;
+  const now = stats(id).pr; lv[up]++;
+  const then = stats(id).pr; lv[up]--;
+  return then - now;
+}
 export const prOf = (id: VehicleId) => stats(id).pr;
 export function classOf(pr: number): 'C' | 'B' | 'A' | 'S' { return pr < 420 ? 'C' : pr < 500 ? 'B' : pr < 590 ? 'A' : 'S'; }
 
