@@ -2,8 +2,8 @@ import { track } from '../core/track';
 import { horn, setCustomHorn, hasCustomHorn, ui as sfx, unlockAudio, fx } from '../core/audio';
 import { setStage } from '../core/renderer';
 import { FINISHES, GLOWS, HORNS, MAX_LEVEL, TINTS, UPGRADES, VEHICLES } from '../game/data';
-import { buyUpgrade, buyVehicle, canBuyVehicle, nextUpgradeCost, progress, save, saveBlob, stats, upgradeGain, totalStars, unlockGems, unlockWithGems } from '../game/progress';
-import { fmtNum, h, toast } from './dom';
+import { buyUpgrade, nextUpgradeCost, progress, save, saveBlob, stats, upgradeGain } from '../game/progress';
+import { fmtNum, h, reveal, toast } from './dom';
 import { icon } from './icons';
 import { shell, vehicleBadge } from './nav';
 import { showroom, type Shot } from './showroom';
@@ -27,29 +27,15 @@ export function showGarage(): void {
   const file = h<HTMLInputElement>('input', { type: 'file', accept: 'audio/*', style: 'display:none' });
 
   const renderHead = () => {
-    const v = cur(), s = stats(v.id), owned = progress.owned.includes(v.id);
+    const v = cur(), s = stats(v.id), mine = progress.vehicle === v.id;
     head.replaceChildren(h('div', {}, h('h2', {}, v.name), h('div.vmeta', {}, vehicleBadge(v.id), h('span.kind', {}, v.kind === 'bus' ? 'Bus' : 'Three-wheeler'))), progress.vehicle === v.id ? h('span.inuse', {}, icon('check', 14), 'In use') : h('span.idx', {}, `${idx + 1} / ${VEHICLES.length}`));
     statRow.replaceChildren(
       h('div', {}, h('span', {}, 'Top speed'), h('b.num', {}, `${Math.round(s.top)} km/h`)),
       h('div', {}, h('span', {}, '0-60'), h('b.num', {}, `${(60 / 3.6 / s.accel).toFixed(1)} s`)),
       h('div', {}, h('span', {}, 'Drift'), h('b.num', {}, `${Math.round(s.drift * 100)}`)));
-    dots.replaceChildren(...VEHICLES.map((d, i) => h('i', { class: `${i === idx ? 'on' : ''}${progress.owned.includes(d.id) ? '' : ' no'}` })));
-    action.style.display = owned && progress.vehicle === v.id ? 'none' : '';
-    const st = canBuyVehicle(v.id);
-    action.replaceChildren(owned
-      ? (progress.vehicle === v.id ? '' : h('button.cta', { onclick: () => { progress.vehicle = v.id; save(); fx.fare(); renderHead(); } }, h('span', {}, 'Drive this'), h('i', {}, icon('check', 20))))
-      : st === 'locked' ? h('div.lockrow', {},
-        h('div.inuse.lock', {}, icon('lock', 16), `${v.stars} stars to unlock · you have ${totalStars()}`),
-        h('button', { class: `pbtn gembtn${progress.gems >= unlockGems(v.id) ? '' : ' off'}`, onclick: () => {
-          if (unlockWithGems(v.id)) { fx.levelUp(); toast(`${v.name} unlocked early. Buy it when you have the coins.`); renderHead(); updCoins(); }
-          else { sfx.deny(); toast(`You need ${unlockGems(v.id)} gems. Earn them from boss races, 3-star finishes and daily rewards.`); }
-        } }, icon('gem', 15), `Unlock now · ${unlockGems(v.id)}`))
-      : h('button', { class: `cta${st === 'ok' ? '' : ' off'}`, onclick: () => {
-        if (buyVehicle(v.id)) { fx.levelUp(); toast(`${v.name} is yours!`); track('upgrade', { vehicle: v.id, part: 'buy', level: 1 }); renderHead(); renderOpts(); updCoins(); }
-        else { sfx.deny(); toast('Not enough coins yet. Win events to earn more.'); }
-      } }, h('span', {}, `Buy for ${fmtNum(v.price)}`), h('i', {}, icon('coin', 20))));
-    chips.style.display = owned ? '' : 'none';
-    opts.style.display = owned ? '' : 'none';
+    dots.replaceChildren(...VEHICLES.map((_, i) => h('i', { class: i === idx ? 'on' : '' })));
+    action.style.display = mine ? 'none' : '';
+    action.replaceChildren(mine ? '' : h('button.cta', { onclick: () => { progress.vehicle = v.id; save(); fx.fare(); renderHead(); } }, h('span', {}, 'Drive this'), h('i', {}, icon('check', 20))));
   };
   const updCoins = () => {
     const c = document.getElementById('coins'); if (c) c.textContent = fmtNum(progress.coins);
@@ -61,7 +47,7 @@ export function showGarage(): void {
     chips.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', b.getAttribute('data-t') === tab));
     const st = (i: number) => `--i:${i}`;
     if (tab === 'paint') {
-      if (!v.tintable) { opts.replaceChildren(h('p.note', {}, `${v.name} keeps its signature livery.`)); return; }
+      if (!v.tintable && !v.livery) { opts.replaceChildren(h('p.note', {}, `${v.name} keeps its signature livery.`)); return; }
       const fin = h('div.finrow', {}, ...FINISHES.map((f) => {
         const own = progress.finishes.includes(f.id);
         return h('button', { class: `fin${g.finish === f.id ? ' on' : ''}`, onclick: () => {
@@ -69,6 +55,7 @@ export function showGarage(): void {
           g.finish = f.id; save(); stage.paint(v.id); renderOpts();
         } }, h('b', {}, f.name), h('span', {}, own ? 'Owned' : `${fmtNum(f.cost)}`));
       }));
+      if (v.livery) { opts.replaceChildren(h('div.paintwrap', {}, fin, h('p.note', {}, `${v.name} wears a hand-drawn design. Choose the finish on top.`))); return; }
       opts.replaceChildren(h('div.paintwrap', {}, fin, h('div.swrow', {}, ...TINTS.map((c, i) => h('button', { class: `sw${g.tint === c ? ' on' : ''}`, style: `background:${c};${st(i)}`, 'aria-label': `Paint ${c}`,
         onclick: () => { g.tint = c; save(); sfx.select(); stage.paint(v.id); renderOpts(); } })))));
     } else if (tab === 'glow') {
@@ -91,7 +78,7 @@ export function showGarage(): void {
       }));
     } else if (tab === 'horn') {
       opts.replaceChildren(...HORNS.map((hn, i) => {
-        const owned = progress.horns.includes(hn.id);
+        const owned = progress.horns.includes(hn.id) || hn.id === v.horn; // every ride comes with its own horn
         const sub = hn.id === 'custom' ? (hasCustomHorn() ? 'Tap to use. Hold to replace' : 'Load a sound file') : owned ? 'Tap to play' : `${fmtNum(hn.cost)} coins`;
         const card = h('button', { class: `ocard${g.horn === hn.id ? ' on' : ''}`, style: st(i) },
           h('b', {}, icon(hn.id === 'custom' ? 'upload' : owned ? 'horn' : 'lock', 16), hn.name), h('span', {}, sub));
@@ -128,7 +115,7 @@ export function showGarage(): void {
 
   const go = (d: number) => { idx = (idx + d + VEHICLES.length) % VEHICLES.length; sfx.select(); stage.show(cur().id); renderHead(); renderOpts(); track('vehicle', { vehicle: cur().id }); };
   for (const [t, label, ic] of [['tune', 'Performance', 'bolt'], ['paint', 'Paint', 'paint'], ['glow', 'Underglow', 'glow'], ['horn', 'Horn', 'horn'], ['plate', 'Name', 'pin']] as const)
-    chips.append(h('button', { class: 'chip', 'data-t': t, onclick: () => { tab = t; sfx.tap(); stage.shot(ANGLE[t]); renderOpts(); } }, icon(ic, 16), label));
+    chips.append(h('button', { class: 'chip', 'data-t': t, onclick: () => { tab = t; sfx.tap(); stage.shot(ANGLE[t]); renderOpts(); reveal(opts); } }, icon(ic, 16), label));
 
   const stand = h('div.stand');
   const stageEl = h('div.stagez.pane', {}, stand,

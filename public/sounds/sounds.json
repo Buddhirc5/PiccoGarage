@@ -1,20 +1,129 @@
 {
-  "engines": {
-    "twostroke": [
-      { "file": "tuk_idle.wav", "rpm": 0 },
-      { "file": "tuk_mid.wav", "rpm": 0.5 },
-      { "file": "tuk_high.wav", "rpm": 1 }
-    ],
-    "diesel": [
-      { "file": "bus_idle.wav", "rpm": 0 },
-      { "file": "bus_mid.wav", "rpm": 0.5 },
-      { "file": "bus_high.wav", "rpm": 1 }
+ "engines": {
+  "twostroke": [
+   {
+    "file": "tuk_0.m4a",
+    "hz": 20.8,
+    "loop": [
+     0.35,
+     2.5479
     ]
+   },
+   {
+    "file": "tuk_1.m4a",
+    "hz": 35.2,
+    "loop": [
+     0.35,
+     2.1111
+    ]
+   },
+   {
+    "file": "tuk_2.m4a",
+    "hz": 42.8,
+    "loop": [
+     0.35,
+     2.1705
+    ]
+   },
+   {
+    "file": "tuk_3.m4a",
+    "hz": 57.7,
+    "loop": [
+     0.35,
+     1.8562
+    ]
+   }
+  ],
+  "diesel": [
+   {
+    "file": "bus_0.m4a",
+    "hz": 24.8,
+    "loop": [
+     0.35,
+     3.5722
+    ]
+   },
+   {
+    "file": "bus_1.m4a",
+    "hz": 32.2,
+    "loop": [
+     0.35,
+     2.4944
+    ]
+   },
+   {
+    "file": "bus_2.m4a",
+    "hz": 53.5,
+    "loop": [
+     0.35,
+     2.3316
+    ]
+   },
+   {
+    "file": "bus_3.m4a",
+    "hz": 70.5,
+    "loop": [
+     0.35,
+     2.3355
+    ]
+   }
+  ]
+ },
+ "horns": {
+  "air": {
+   "file": "horn_air.m4a",
+   "loop": [
+    0.56,
+    2.9068
+   ]
   },
-  "horns": {
-    "air": { "file": "horn_air.m4a", "loop": [0.4, 1.5] },
-    "steady": { "file": "horn_steady.m4a", "loop": [0.5, 2.3] },
-    "twin": { "file": "horn_twin.m4a", "loop": [0.25, 0.9] },
-    "beep": { "file": "horn_beep.m4a" }
+  "steady": {
+   "file": "horn_route.m4a",
+   "loop": [
+    0.51,
+    2.4367
+   ]
+  },
+  "beep": {
+   "file": "horn_tuk.m4a",
+   "loop": [
+    0.48,
+    1.7734
+   ]
+  },
+  "twin": {
+   "file": "horn_twin.m4a",
+   "loop": [
+    0.48,
+    1.7849
+   ]
+  },
+  "melody": {
+   "file": "horn_telolet.m4a"
+  },
+  "telolet": {
+   "file": "horn_telolet2.m4a"
+  },
+  "cucaracha": {
+   "file": "horn_cucaracha.m4a"
   }
+ },
+ "fx": {
+  "skid": {
+   "file": "fx_skid.m4a",
+   "loop": [
+    0.26,
+    4.8685
+   ]
+  },
+  "crash": {
+   "file": "fx_crash.m4a"
+  },
+  "bump": {
+   "file": "fx_bump.m4a"
+  },
+  "air": {
+   "file": "fx_airbrake.m4a"
+  }
+ }
 }

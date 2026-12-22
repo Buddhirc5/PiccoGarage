@@ -1,9 +1,10 @@
 import { settings } from './settings';
-import { engineLayers, hornSample, loadEngine, loadHorns } from './samples';
+import { engineLayers, fxSample, hornSample, loadEngine, loadShots, type LoadedLayer } from './samples';
 
 /**
- * Sound engine. Engines, horns and UI sounds are synthesised with Web Audio
- * (original, no licensed samples). Players can also load their own horn sound.
+ * Sound engine. Engines, horns, skids and crashes play real recordings (see
+ * samples.ts and credits.html) with a synthesised fallback; UI sounds are
+ * synthesised. Players can also load their own horn sound.
  * A limiter caps the master level.
  */
 let ctx: AudioContext | null = null;
@@ -21,7 +22,7 @@ export async function unlockAudio(): Promise<void> {
     sfx = ctx.createGain();
     sfx.gain.value = settings.sound * duck;
     sfx.connect(limiter).connect(ctx.destination);
-    void loadHorns(ctx);
+    void loadShots(ctx);
   }
   if (ctx.state !== 'running') await ctx.resume().catch(() => {});
 }
@@ -48,8 +49,17 @@ export const ui = {
   deny: () => { tone(200, 0.1, 'square', 0.08); tone(160, 0.14, 'square', 0.08, 1, 0.09); },
   coin: () => { tone(988, 0.07, 'triangle', 0.14); tone(1319, 0.16, 'triangle', 0.14, 1, 0.06); },
   count: (n: number) => tone(n > 0 ? 440 : 880, n > 0 ? 0.15 : 0.5, 'square', 0.12),
-  bump: () => { tone(90, 0.18, 'sawtooth', 0.3, 0.5); noiseBurst(0.12, 0.25, 900); },
 };
+
+/** Plays a recorded effect once; false if it is not loaded. */
+function shot(id: string, vol: number, rate = 1): boolean {
+  const f = fxSample(id);
+  if (!f || !ctx || ctx.state !== 'running') return false;
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = f.buf; s.playbackRate.value = rate; g.gain.value = vol * f.gain;
+  s.connect(g).connect(sfx); s.start();
+  return true;
+}
 
 let noiseBuf: AudioBuffer | null = null;
 function noise(): AudioBuffer {
@@ -79,7 +89,7 @@ export async function prepareEngine(kind: 'diesel' | 'twostroke'): Promise<void>
 export function startEngine(kind: 'diesel' | 'twostroke'): EngineSound {
   if (!ctx) return { update() {}, stop() {} };
   const layers = engineLayers(kind);
-  if (layers) return sampledEngine(ctx, kind, layers);
+  if (layers) return sampledEngine(ctx, TOP_HZ[kind], layers);
   const c = ctx;
   const out = c.createGain(); out.gain.value = 0; out.connect(sfx);
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; lp.Q.value = 1.2; lp.connect(out);
@@ -112,38 +122,41 @@ export function startEngine(kind: 'diesel' | 'twostroke'): EngineSound {
   };
 }
 
+/** Firing frequency at the red line. Idle is the first recording's own pitch. */
+const TOP_HZ = { diesel: 76, twostroke: 84 };
+
 /**
- * Engine from real recordings: each loop was recorded at one RPM; the two
- * nearest the current RPM crossfade (equal power) and are re-pitched towards
- * it, as racing games do. Throttle opens a filter and adds level, so on-load
- * sounds harder than coasting. Road and wind noise rides on top with speed.
+ * Engine from real recordings. Every loop knows the firing frequency it was
+ * recorded at, so the two nearest the current engine speed play at exactly the
+ * same pitch while they crossfade (equal power) and the change is inaudible.
+ * Throttle opens a filter and adds level, so pulling sounds harder than
+ * coasting. Road and wind noise rides on top with speed.
  */
-function sampledEngine(c: AudioContext, kind: string, layers: { buf: AudioBuffer; rpm: number }[]): EngineSound {
+function sampledEngine(c: AudioContext, topHz: number, layers: LoadedLayer[]): EngineSound {
   const out = c.createGain(); out.gain.value = 0; out.connect(sfx);
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2500; lp.Q.value = 0.5; lp.connect(out);
   const voices = layers.map((l) => {
-    const s = c.createBufferSource(); s.buffer = l.buf; s.loop = true;
+    const s = c.createBufferSource(); s.buffer = l.buf; s.loop = true; s.loopStart = l.loop[0]; s.loopEnd = l.loop[1];
     const g = c.createGain(); g.gain.value = 0;
     s.connect(g).connect(lp);
-    s.start(0, Math.random() * l.buf.duration); // random phase so loops never line up
-    return { s, g, rpm: l.rpm };
+    s.start(0, l.loop[0] + Math.random() * (l.loop[1] - l.loop[0]) * 0.9); // random phase so loops never line up
+    return { s, g, hz: l.hz, at: Math.log(l.hz) };
   });
   const n = c.createBufferSource(); n.buffer = noise(); n.loop = true;
   const nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 500; nf.Q.value = 0.4;
   const ng = c.createGain(); ng.gain.value = 0; n.connect(nf).connect(ng).connect(sfx); n.start();
-  const span = kind === 'diesel' ? 0.55 : 0.7; // how far a loop is re-pitched across its band
+  const lo = voices[0].at, wide = Math.log(topHz) - lo, last = voices.length - 1;
   return {
     update(rpm, load, speed) {
       const t = c.currentTime;
-      // find the pair of loops around this RPM
-      let i = 0; while (i < voices.length - 1 && voices[i + 1].rpm < rpm) i++;
-      const a = voices[i], b = voices[Math.min(i + 1, voices.length - 1)];
-      const f = a === b ? 0 : Math.min(1, Math.max(0, (rpm - a.rpm) / (b.rpm - a.rpm)));
-      for (const v of voices) {
-        const w = v === a ? Math.cos(f * Math.PI / 2) : v === b ? Math.sin(f * Math.PI / 2) : 0;
-        v.g.gain.setTargetAtTime(w, t, 0.06);
-        const rate = Math.min(1.7, Math.max(0.6, 1 + (rpm - v.rpm) * span * 2));
-        v.s.playbackRate.setTargetAtTime(rate, t, 0.05);
+      // the HUD needle idles at 0.12; map needle position to firing frequency
+      const at = lo + wide * Math.min(1.05, Math.max(0, (rpm - 0.12) / 0.86)), hz = Math.exp(at);
+      let i = 0; while (i < last && voices[i + 1].at < at) i++;
+      const j = Math.min(i + 1, last), f = i === j ? 0 : Math.min(1, Math.max(0, (at - voices[i].at) / (voices[j].at - voices[i].at)));
+      for (let k = 0; k <= last; k++) {
+        const v = voices[k];
+        v.g.gain.setTargetAtTime(k === i ? Math.cos(f * Math.PI / 2) : k === j ? Math.sin(f * Math.PI / 2) : 0, t, 0.05);
+        v.s.playbackRate.setTargetAtTime(Math.min(2.2, Math.max(0.45, hz / v.hz)), t, 0.05);
       }
       lp.frequency.setTargetAtTime(1400 + 5200 * load + 2000 * rpm, t, 0.08);
       out.gain.setTargetAtTime(0.42 + 0.3 * load + 0.1 * rpm, t, 0.08);
@@ -212,6 +225,14 @@ export function setDuck(on: boolean): void {
   if (ctx) sfx.gain.setTargetAtTime(settings.sound * duck, ctx.currentTime, 0.2);
 }
 export const fx = {
+  /** Knocks and crashes; power 0..1. */
+  hit: (power: number) => {
+    const big = power > 0.45;
+    if (shot(big ? 'crash' : 'bump', big ? 0.5 + power * 0.7 : 0.6 + power, 0.92 + Math.random() * 0.16)) return;
+    tone(90, 0.18, 'sawtooth', 0.3, 0.5); noiseBurst(0.12, 0.25, 900);
+  },
+  /** Bus air brakes letting go as it comes to rest. */
+  airBrake: () => { if (!shot('air', 0.8, 0.95 + Math.random() * 0.1)) noiseSweep(0.6, 0.14, 3200, 900); },
   whoosh: () => { noiseSweep(0.45, 0.32, 400, 3200); },
   nearMiss: () => { noiseSweep(0.3, 0.22, 2400, 600); tone(880, 0.12, 'triangle', 0.08); },
   boostStart: () => { noiseSweep(0.7, 0.35, 200, 2400); tone(110, 0.6, 'sawtooth', 0.12, 2.2); },
@@ -236,9 +257,19 @@ function noiseSweep(dur: number, vol: number, f0: number, f1: number, delay = 0)
 export function startSqueal(): { set(v: number): void; stop(): void } {
   if (!ctx) return { set() {}, stop() {} };
   const c = ctx;
+  const g = c.createGain(); g.gain.value = 0;
+  const rec = fxSample('skid');
+  if (rec?.loop) {
+    // real tyres: louder and slightly higher the harder they slide
+    const s = c.createBufferSource(); s.buffer = rec.buf; s.loop = true; s.loopStart = rec.loop[0]; s.loopEnd = rec.loop[1];
+    s.connect(g).connect(sfx); s.start(0, rec.loop[0]);
+    return {
+      set(v) { g.gain.setTargetAtTime(v * 0.7, c.currentTime, v > 0 ? 0.05 : 0.12); s.playbackRate.setTargetAtTime(0.88 + v * 0.2, c.currentTime, 0.1); },
+      stop() { g.gain.setTargetAtTime(0, c.currentTime, 0.05); setTimeout(() => { try { s.stop(); } catch { /* done */ } }, 300); },
+    };
+  }
   const s = c.createBufferSource(); s.buffer = noise(); s.loop = true;
   const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 6;
-  const g = c.createGain(); g.gain.value = 0;
   s.connect(f).connect(g).connect(sfx); s.start();
   return {
     set(v) { g.gain.setTargetAtTime(v * 0.22, c.currentTime, 0.05); f.frequency.setTargetAtTime(1600 + v * 700, c.currentTime, 0.1); },

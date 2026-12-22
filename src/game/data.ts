@@ -1,5 +1,8 @@
+import type { LiveryId } from './livery';
+
 /** Static game data: vehicles, upgrades, horns, cities. */
-export type VehicleId = 'tuk' | 'pbus' | 'sltb' | 'pink' | 'leyland' | 'ashok' | 'tukking' | 'tukneon';
+export type VehicleId = 'tuk' | 'pbus' | 'sltb' | 'pink' | 'leyland' | 'ashok' | 'tukking' | 'tukneon'
+  | 'express' | 'ocean' | 'hawk' | 'hill' | 'royal' | 'taxi' | 'batik';
 export type UpgradeId = 'engine' | 'gearbox' | 'tyres' | 'brakes' | 'turbo';
 export type VehicleKind = 'bus' | 'tuk';
 export type Finish = 'gloss' | 'metallic' | 'matte';
@@ -29,40 +32,56 @@ export interface VehicleDef {
   defaultTint: string;
   engine: 'diesel' | 'twostroke';
   horn: string;
-  /** Coins to buy. 0 = owned from the start. */
-  price: number;
-  /** Career stars needed before it can be bought. */
-  stars: number;
+  /** Painted design projected on the bodywork (livery.ts); these cannot be tinted. */
+  livery?: LiveryId;
 }
 
 const BUS = { kind: 'bus' as const, width: 2.5, engine: 'diesel' as const };
 const TUK = { kind: 'tuk' as const, width: 1.35, length: 2.7, wheelBase: 1.9, eye: [0, 1.3, 0.35] as [number, number, number], engine: 'twostroke' as const };
 
+const COACH = { ...BUS, model: '/assets/models/pbus.glb', length: 10.6, wheelBase: 5.6, eye: [-0.62, 2.15, 4.35] as [number, number, number], tintable: false, defaultTint: '#ffffff' };
+const ROUTE = { ...BUS, model: '/assets/models/sltb.glb', length: 10.8, wheelBase: 5.7, eye: [-0.62, 2.2, 4.45] as [number, number, number], tintable: false, defaultTint: '#ffffff' };
+
+/** Every vehicle is playable from the first visit, signed in or not. */
 export const VEHICLES: VehicleDef[] = [
   { ...TUK, id: 'tuk', name: 'Three-Wheeler', big: 'TUK TUK', cutout: '/assets/img/cut_tuk.webp', model: '/assets/models/tuk.glb',
     tagline: 'Light, nimble and everywhere. Slips through any gap.', topSpeed: 86, accel: 4.6, brake: 10, steer: 0.62, grip: 9, drift: 0.85, mass: 0.2,
-    tintable: true, defaultTint: '#c8102e', horn: 'beep', price: 0, stars: 0 },
+    tintable: true, defaultTint: '#c8102e', horn: 'beep' },
   { ...BUS, id: 'pbus', name: 'Private Coach', big: 'COACH', cutout: '/assets/img/cut_pbus.webp', model: '/assets/models/pbus.glb', length: 10.6, wheelBase: 5.6, eye: [-0.62, 2.15, 4.35],
     tagline: 'The highway king. Loud horn, long body, big presence.', topSpeed: 118, accel: 3.4, brake: 9, steer: 0.5, grip: 7, drift: 0.45, mass: 0.85,
-    tintable: true, defaultTint: '#ffffff', horn: 'air', price: 0, stars: 0 },
+    tintable: true, defaultTint: '#ffffff', horn: 'air' },
   { ...BUS, id: 'sltb', name: 'Red Route Bus', big: 'ROUTE', cutout: '/assets/img/cut_sltb.webp', model: '/assets/models/sltb.glb', length: 10.8, wheelBase: 5.7, eye: [-0.62, 2.2, 4.45],
     tagline: 'The island workhorse. Planted, sure-footed, brakes like a wall.', topSpeed: 114, accel: 3.3, brake: 10, steer: 0.5, grip: 8.5, drift: 0.35, mass: 1,
-    tintable: false, defaultTint: '#ffffff', horn: 'steady', price: 3000, stars: 6 },
+    tintable: false, defaultTint: '#ffffff', horn: 'steady' },
   { ...TUK, id: 'tukking', name: 'Street King', big: 'KING', cutout: '/assets/img/cut_tukking.webp', model: '/assets/models/tukking.glb',
     tagline: 'Lowered, wide wheels, candy red. Built for the corners.', topSpeed: 98, accel: 5.4, brake: 11, steer: 0.66, grip: 8.5, drift: 0.95, mass: 0.22,
-    tintable: true, defaultTint: '#ffffff', horn: 'twin', price: 6500, stars: 14 },
+    tintable: true, defaultTint: '#ffffff', horn: 'twin' },
   { ...BUS, id: 'leyland', name: 'Blue Thunder', big: 'THUNDER', cutout: '/assets/img/cut_leyland.webp', model: '/assets/models/leyland.glb', length: 10.8, wheelBase: 5.7, eye: [-0.62, 2.15, 4.45],
     tagline: 'A modified Leyland-style coach. Chrome, horns and lightning paint.', topSpeed: 126, accel: 3.7, brake: 9.5, steer: 0.5, grip: 7.5, drift: 0.55, mass: 0.85,
-    tintable: false, defaultTint: '#ffffff', horn: 'air', price: 9000, stars: 22 },
+    tintable: false, defaultTint: '#ffffff', horn: 'air' },
   { ...TUK, id: 'tukneon', name: 'Neon Rider', big: 'NEON', cutout: '/assets/img/cut_tukneon.webp', model: '/assets/models/tukneon.glb',
     tagline: 'Midnight purple with glowing underglow. Owns the night.', topSpeed: 106, accel: 5.8, brake: 11, steer: 0.66, grip: 9, drift: 0.9, mass: 0.22,
-    tintable: false, defaultTint: '#ffffff', horn: 'melody', price: 12000, stars: 30 },
+    tintable: false, defaultTint: '#ffffff', horn: 'melody' },
   { ...BUS, id: 'ashok', name: 'Sun Blazer', big: 'BLAZER', cutout: '/assets/img/cut_ashok.webp', model: '/assets/models/ashok.glb', length: 11, wheelBase: 5.8, eye: [-0.62, 2.2, 4.55],
     tagline: 'A modified Ashok-style bus in orange flames. Fast and loud.', topSpeed: 132, accel: 3.9, brake: 9.5, steer: 0.5, grip: 7.5, drift: 0.55, mass: 0.85,
-    tintable: false, defaultTint: '#ffffff', horn: 'twin', price: 16000, stars: 40 },
+    tintable: false, defaultTint: '#ffffff', horn: 'twin' },
   { ...BUS, id: 'pink', name: 'Pink Queen', big: 'QUEEN', cutout: '/assets/img/cut_pink.webp', model: '/assets/models/pink.glb', length: 12.2, wheelBase: 6.2, eye: [-0.62, 2.3, 5.3],
     tagline: 'A decorated luxury coach with roof horns and spot lamps. Built to be seen.', topSpeed: 138, accel: 4.0, brake: 10, steer: 0.46, grip: 7.5, drift: 0.5, mass: 0.9,
-    tintable: false, defaultTint: '#ffffff', horn: 'twin', price: 22000, stars: 52 },
+    tintable: false, defaultTint: '#ffffff', horn: 'twin' },
+  { ...COACH, id: 'express', name: 'Southern Express', big: 'EXPRESS', cutout: '/assets/img/cut_express.webp', livery: 'express',
+    tagline: 'Expressway coach in navy and gold. Made for long, fast straights.', topSpeed: 136, accel: 3.5, brake: 9.5, steer: 0.48, grip: 7.5, drift: 0.4, mass: 0.88, horn: 'air' },
+  { ...COACH, id: 'ocean', name: 'Ocean Rider', big: 'OCEAN', cutout: '/assets/img/cut_ocean.webp', livery: 'ocean',
+    tagline: 'South-coast beach runner. Sunset, palms and easy handling.', topSpeed: 122, accel: 3.8, brake: 9.5, steer: 0.52, grip: 8.2, drift: 0.45, mass: 0.82, horn: 'cucaracha' },
+  { ...COACH, id: 'hawk', name: 'Night Hawk', big: 'HAWK', cutout: '/assets/img/cut_hawk.webp', livery: 'hawk',
+    tagline: 'The night intercity racer. Quick off the line and happy sideways.', topSpeed: 130, accel: 4.1, brake: 9.5, steer: 0.5, grip: 7.2, drift: 0.65, mass: 0.84, horn: 'telolet' },
+  { ...ROUTE, id: 'hill', name: 'Hill Country', big: 'KANDY', cutout: '/assets/img/cut_hill.webp', livery: 'hill',
+    tagline: 'Classic green and cream. Climbs anything and never lets go of the road.', topSpeed: 112, accel: 3.7, brake: 10.5, steer: 0.52, grip: 9, drift: 0.3, mass: 0.95, horn: 'steady' },
+  { ...ROUTE, id: 'royal', name: 'Royal City', big: 'ROYAL', cutout: '/assets/img/cut_royal.webp', livery: 'royal',
+    tagline: 'Maroon and gold with hand-drawn liyawela vines, from the ancient capital.', topSpeed: 120, accel: 3.5, brake: 10, steer: 0.5, grip: 8.5, drift: 0.38, mass: 0.96, horn: 'melody' },
+  { ...TUK, id: 'taxi', name: 'Meter Taxi', big: 'TAXI', cutout: '/assets/img/cut_taxi.webp', model: '/assets/models/tuk.glb', livery: 'taxi',
+    tagline: 'City yellow with checkers. First to every gap in the traffic.', topSpeed: 92, accel: 5.0, brake: 11, steer: 0.65, grip: 9.4, drift: 0.8, mass: 0.2, tintable: false, defaultTint: '#ffffff', horn: 'beep' },
+  { ...TUK, id: 'batik', name: 'Batik Queen', big: 'BATIK', cutout: '/assets/img/cut_batik.webp', model: '/assets/models/tuk.glb', livery: 'batik',
+    tagline: 'Lotus batik in teal, plum and gold. Slides like a dancer.', topSpeed: 95, accel: 5.1, brake: 10.5, steer: 0.66, grip: 8.6, drift: 0.96, mass: 0.21, tintable: false, defaultTint: '#ffffff', horn: 'cucaracha' },
 ];
 export const vehicle = (id: string) => VEHICLES.find((v) => v.id === id) ?? VEHICLES[0];
 
@@ -87,7 +106,9 @@ export const HORNS: { id: string; name: string; cost: number }[] = [
   { id: 'steady', name: 'Route Horn', cost: 0 },
   { id: 'beep', name: 'City Beep', cost: 0 },
   { id: 'twin', name: 'Twin Trumpet', cost: 500 },
-  { id: 'melody', name: 'Sindu Melody', cost: 900 },
+  { id: 'melody', name: 'Telolet Melody', cost: 900 },
+  { id: 'telolet', name: 'Telolet Rush', cost: 900 },
+  { id: 'cucaracha', name: 'La Cucaracha', cost: 1200 },
   { id: 'custom', name: 'My Sound', cost: 0 },
 ];
 

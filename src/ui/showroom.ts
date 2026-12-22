@@ -103,7 +103,7 @@ export class Showroom implements Stage {
     const def = VEHICLES.find((v) => v.id === id)!;
     if (this.model && this.current === id) { this.token++; this.paint(id); return; } // already on the stand: only the camera moves
     const t = ++this.token;
-    const m = await loadModel(def.model, false, false, settings.quality !== 'low');
+    const m = await loadModel(def.model, false, false, settings.quality !== 'low', def.livery);
     if (t !== this.token) { m.dispose(); return; }
     if (this.model) { this.pivot.remove(this.model.root); this.model.dispose(); }
     if (this.mirror) { this.twin.remove(this.mirror); this.mirror = null; }

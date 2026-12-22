@@ -77,6 +77,7 @@ export class Drive implements Stage {
   private finished: number | null = null; private failed = false; private bumpCd = 0;
   private driftT = 0; private driftOff = 0; private driftScore = 0; private driftMult = 1; private driftTotal = 0; private driftBest = 0; private drifting = false;
   private boostCount = 0; private slowmo = 0; private shake = 0;
+  private airReady = false;
   private engine: EngineSound | null = null; private squeal: ReturnType<typeof startSqueal> | null = null; private siren: ReturnType<typeof startSiren> | null = null;
   private hornOff: (() => void) | null = null;
   private keys = new Set<string>();
@@ -137,7 +138,7 @@ export class Drive implements Stage {
 
     // player
     const g = progress.garage[this.def.id];
-    this.me = await loadModel(this.def.model, false, false, !low);
+    this.me = await loadModel(this.def.model, false, false, !low, this.def.livery);
     if (this.def.tintable) this.me.setTint(g.tint);
     this.me.setFinish(g.finish);
     this.body.add(this.me.root);
@@ -175,7 +176,7 @@ export class Drive implements Stage {
       const tints = ['#f2b705', '#1f6feb', '#16a34a', '#9333ea'];
       for (let k = 0; k < this.spec.rivals; k++) {
         const model = await loadModel(this.def.model, false, true);
-        if (this.def.tintable) model.setTint(tints[k]);
+        if (this.def.tintable || this.def.livery) model.setTint(tints[k]);
         if (this.world.night) this.addLights(model.root, model.size, false);
         const skill = this.spec.rivalSkill - k * 0.025;
         const s0 = startS + (k + 1) * (this.def.length + 7);
@@ -473,6 +474,10 @@ export class Drive implements Stage {
     this.me.root.rotation.x += (THREE.MathUtils.clamp(-a * 0.004, -0.02, 0.02) - this.me.root.rotation.x) * Math.min(1, 5 * dt);
     this.me.root.position.y = Math.max(0, this.me.root.position.y - dt * 0.6) + (speed > 1 ? Math.sin(h.time * 31) * 0.004 : 0);
     const braking = brk > 0 || hand;
+    if (def.kind === 'bus') { // brakes hiss when a bus comes to rest
+      if (speed > 6) this.airReady = true;
+      else if (speed < 0.6 && this.airReady) { this.airReady = false; sfxFx.airBrake(); }
+    }
     this.lights.brake.forEach((b) => b.scale.setScalar(braking ? 1.8 * this.glowK : this.world.night ? this.glowK : 0.01));
 
     // smoke, skids, boost flame
@@ -537,8 +542,9 @@ export class Drive implements Stage {
       this.flash = Math.min(1, impact * 0.04);
       if (impact > 14) this.slowmo = 0.6;
       if (progress.haptics) buzz(impact > 14 ? [40, 30, 60] : 40);
-      sfx.bump(); this.onEvent('crash', '');
-    } else { sfx.bump(); this.onEvent('bump', ''); }
+      this.onEvent('crash', '');
+    } else this.onEvent('bump', '');
+    sfxFx.hit(Math.min(1, impact / 18));
   }
 
   // ── event rules ───────────────────────────────────────────────────────────

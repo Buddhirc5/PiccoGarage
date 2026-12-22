@@ -9,6 +9,7 @@ import { openSettings } from './settings';
 import { shell } from './nav';
 
 /** Profile: level, career stats, achievements, install app, share, settings. */
+const upgraded = () => VEHICLES.filter((v) => Object.values(progress.garage[v.id].up).some((lv) => lv > 0)).length;
 const BADGES: { id: string; name: string; desc: string; ic: string; ok: () => boolean }[] = [
   { id: 'first', name: 'First Drive', desc: 'Finish your first drive', ic: 'road', ok: () => progress.drives >= 1 },
   { id: 'win', name: 'Winner', desc: 'Win a race', ic: 'trophy', ok: () => progress.wins >= 1 },
@@ -16,7 +17,7 @@ const BADGES: { id: string; name: string; desc: string; ic: string; ok: () => bo
   { id: 'gap', name: 'Gap Hunter', desc: '100 near misses', ic: 'speed', ok: () => progress.nearMisses >= 100 },
   { id: 'cond', name: 'Conductor', desc: 'Carry 100 passengers', ic: 'bus', ok: () => progress.passengers >= 100 },
   { id: 'esc', name: 'Escape Artist', desc: 'Lose the police 5 times', ic: 'police', ok: () => progress.escapes >= 5 },
-  { id: 'fleet', name: 'Fleet Owner', desc: 'Own 5 vehicles', ic: 'wrench', ok: () => progress.owned.length >= 5 },
+  { id: 'fleet', name: 'Fleet Owner', desc: 'Upgrade 5 different vehicles', ic: 'wrench', ok: () => upgraded() >= 5 },
   { id: 'star', name: 'Superstar', desc: 'Collect 60 stars', ic: 'star', ok: () => totalStars() >= 60 },
 ];
 
@@ -49,7 +50,7 @@ export function showProfile(): void {
       tile('Distance', `${progress.km.toFixed(1)} km`), tile('Drives', fmtNum(progress.drives)),
       tile('Best drift', fmtNum(progress.driftBest)), tile('Near misses', fmtNum(progress.nearMisses)),
       tile('Passengers', fmtNum(progress.passengers)), tile('Police escapes', fmtNum(progress.escapes)),
-      tile('Vehicles', `${progress.owned.length} / ${VEHICLES.length}`), tile('Overtakes', fmtNum(progress.overtakes))),
+      tile('Vehicles tuned', `${upgraded()} / ${VEHICLES.length}`), tile('Overtakes', fmtNum(progress.overtakes))),
     h('div.sec-t', {}, `Achievements · ${got} of ${BADGES.length}`),
     h('div.badges2', {}, ...BADGES.map((b) => h('div', { class: `bdg${b.ok() ? ' got' : ''}` }, h('i', {}, icon(b.ok() ? b.ic : 'lock', 20)), h('b', {}, b.name), h('span', {}, b.desc))))),
   ));

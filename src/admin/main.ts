@@ -140,7 +140,7 @@ async function showDashboard(session: Session) {
 }
 
 // ── players ─────────────────────────────────────────────────────────────────
-interface Snap { level?: number; xp?: number; coins?: number; gems?: number; stars?: number; drives?: number; km?: number; wins?: number; vehicle?: string; owned?: string[]; passengers?: number; escapes?: number; controls?: string }
+interface Snap { level?: number; xp?: number; coins?: number; gems?: number; stars?: number; drives?: number; km?: number; wins?: number; vehicle?: string; passengers?: number; escapes?: number; controls?: string }
 interface PlayerRow { visitor: string; first_seen: string; last_seen: string; snap: Snap; drives: number; device: string | null }
 const ago = (t: string) => { const s = (Date.now() - new Date(t).getTime()) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
 
@@ -184,7 +184,7 @@ async function player(box: HTMLElement, id: string) {
     h('h3', {}, `Player ${id.slice(0, 8)}`, h('button.btn.ghost.sm', { onclick: () => box.replaceChildren() }, 'Close')),
     h('div.kv', {}, kv('Level', String(sn.level ?? '—')), kv('Stars', String(sn.stars ?? 0)), kv('Coins', fmt(sn.coins ?? 0)), kv('Gems', fmt(sn.gems ?? 0)),
       kv('Races won', fmt(sn.wins ?? 0)), kv('Km', String(sn.km ?? 0)), kv('Passengers', fmt(sn.passengers ?? 0)), kv('Police escapes', fmt(sn.escapes ?? 0)),
-      kv('Vehicles', (Array.isArray(sn.owned) ? sn.owned : []).map((v) => label(v)).join(', ') || '—'), kv('Controls', sn.controls ?? '—'),
+      kv('Controls', sn.controls ?? '—'),
       kv('First seen', d.player ? new Date(d.player.first_seen).toLocaleDateString() : '—'), kv('Last seen', d.player ? ago(d.player.last_seen) : '—')),
     h('div.grant', {}, h('label', {}, 'Coins', coins), h('label', {}, 'Gems', gems), h('label.wide', {}, 'Note', note), send, msg),
     d.grants.length ? h('div.small', {}, 'Gifts: ', ...d.grants.map((g) => h('span.pill', {}, `${fmt(g.coins)} coins · ${g.gems} gems · ${g.claimed_at ? 'collected' : 'waiting'}`))) : null,

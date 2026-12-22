@@ -10,7 +10,7 @@ export interface Playlist { name: string; url: string }
 export interface Progress {
   coins: number; gems: number; xp: number;
   km: number; drives: number; overtakes: number; wins: number; nearMisses: number; driftBest: number; passengers: number; escapes: number; catches: number;
-  vehicle: VehicleId; owned: VehicleId[];
+  vehicle: VehicleId;
   garage: Record<VehicleId, Garage>;
   horns: string[]; finishes: Finish[];
   stars: Record<string, number>;        // event id -> best stars
@@ -24,7 +24,6 @@ export interface Progress {
   tutorial: boolean;
   playlists: Playlist[]; playlist: number;
   levelSeen: number;
-  unlocked: VehicleId[];   // cars unlocked early with gems
   paydayArmed: boolean;    // next event pays double coins (bought with gems)
 }
 
@@ -41,11 +40,11 @@ function fresh(): Progress {
   for (const v of VEHICLES) garage[v.id] = garageFor(v.id);
   return {
     coins: 2500, gems: 5, xp: 0, km: 0, drives: 0, overtakes: 0, wins: 0, nearMisses: 0, driftBest: 0, passengers: 0, escapes: 0, catches: 0,
-    vehicle: 'tuk', owned: ['tuk', 'pbus'], garage, horns: ['air', 'steady', 'beep', 'custom'], finishes: ['gloss'],
+    vehicle: 'tuk', garage, horns: ['air', 'steady', 'beep', 'custom'], finishes: ['gloss'],
     stars: {}, best: {}, lastEvent: EVENTS[0].id, freeCity: 'colombo',
     daily: { day: '', streak: 0, claimed: false }, challenges: { day: '', list: [] },
     controls: 'buttons', autoGas: false, sensitivity: 1, haptics: true, tiltInvert: false, tutorial: false,
-    playlists: [], playlist: 0, levelSeen: 1, unlocked: [], paydayArmed: false,
+    playlists: [], playlist: 0, levelSeen: 1, paydayArmed: false,
   };
 }
 
@@ -88,16 +87,13 @@ function sanitize(raw: Record<string, unknown>, base: Progress): Progress {
   const str = (v: unknown, d: string, max = 200) => (typeof v === 'string' ? v.slice(0, max) : d);
   const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
   const ids = new Set<string>(VEHICLES.map((v) => v.id));
-  const vlist = (v: unknown): VehicleId[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is VehicleId => typeof x === 'string' && ids.has(x)))] : []);
   const strList = (v: unknown, d: string[]) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 50) : d);
   const evIds = new Set(EVENTS.map((e) => e.id));
   const p = base;
   p.coins = int(raw.coins, p.coins, 0, 1e8); p.gems = int(raw.gems, p.gems, 0, 1e6); p.xp = int(raw.xp, p.xp, 0, 1e9);
   p.km = num(raw.km, 0, 0, 1e6);
   for (const k of ['drives', 'overtakes', 'wins', 'nearMisses', 'driftBest', 'passengers', 'escapes', 'catches', 'levelSeen'] as const) p[k] = int(raw[k], p[k], 0, 1e9);
-  p.owned = [...new Set<VehicleId>(['tuk', 'pbus', ...vlist(raw.owned)])];
-  p.unlocked = vlist(raw.unlocked);
-  p.vehicle = typeof raw.vehicle === 'string' && p.owned.includes(raw.vehicle as VehicleId) ? (raw.vehicle as VehicleId) : 'tuk';
+  p.vehicle = typeof raw.vehicle === 'string' && ids.has(raw.vehicle) ? (raw.vehicle as VehicleId) : 'tuk';
   p.horns = strList(raw.horns, p.horns); p.finishes = strList(raw.finishes, p.finishes) as Finish[];
   if (!p.finishes.includes('gloss')) p.finishes.unshift('gloss');
   const rs = (raw.stars ?? {}) as Record<string, unknown>, rb = (raw.best ?? {}) as Record<string, unknown>;
@@ -202,36 +198,12 @@ export function nextEvent(): EventSpec {
   return open.find((e) => !progress.stars[e.id]) ?? open.sort((a, b) => (progress.stars[a.id] ?? 0) - (progress.stars[b.id] ?? 0))[0] ?? EVENTS[0];
 }
 
-export function canBuyVehicle(id: VehicleId): 'owned' | 'locked' | 'coins' | 'ok' {
-  const v = VEHICLES.find((x) => x.id === id)!;
-  if (progress.owned.includes(id)) return 'owned';
-  if (totalStars() < v.stars && !progress.unlocked.includes(id)) return 'locked';
-  if (progress.coins < v.price) return 'coins';
-  return 'ok';
-}
 // ── gem sinks ───────────────────────────────────────────────────────────────
-/** Gems to unlock a car before its star requirement (the coin price still applies). */
-export const unlockGems = (id: VehicleId) => Math.max(10, Math.round(VEHICLES.find((x) => x.id === id)!.stars * 1.5));
-export function unlockWithGems(id: VehicleId): boolean {
-  const cost = unlockGems(id);
-  if (progress.unlocked.includes(id) || progress.gems < cost) return false;
-  progress.gems -= cost; progress.unlocked.push(id); save();
-  return true;
-}
 export const PAYDAY_GEMS = 5;
 /** Payday: the next event you finish pays double coins. */
 export function armPayday(): boolean {
   if (progress.paydayArmed || progress.gems < PAYDAY_GEMS) return false;
   progress.gems -= PAYDAY_GEMS; progress.paydayArmed = true; save();
-  return true;
-}
-
-export function buyVehicle(id: VehicleId): boolean {
-  if (canBuyVehicle(id) !== 'ok') return false;
-  progress.coins -= VEHICLES.find((x) => x.id === id)!.price;
-  progress.owned.push(id);
-  progress.vehicle = id;
-  save();
   return true;
 }
 

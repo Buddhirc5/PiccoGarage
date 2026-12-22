@@ -46,3 +46,11 @@ export function btn(kind: string, label: string | null, onClick: (e: Event) => v
 
 export const fmtTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 export const fmtNum = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** Brings the chosen card of a sideways list into view (after it has been laid out). */
+export function reveal(list: HTMLElement): void {
+  requestAnimationFrame(() => {
+    const on = list.querySelector<HTMLElement>('.on');
+    if (on) list.scrollLeft += on.getBoundingClientRect().left - list.getBoundingClientRect().left - (list.clientWidth - on.offsetWidth) / 2;
+  });
+}

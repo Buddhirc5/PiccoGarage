@@ -3,7 +3,7 @@ import { live } from '../core/live';
 import { TYPE_INFO, eventById, freeRoam, type EventSpec } from '../game/career';
 import { city, vehicle, VEHICLES } from '../game/data';
 import { classOf, progress, prOf, save, armPayday, PAYDAY_GEMS } from '../game/progress';
-import { fmtNum, fmtTime, h, mount, setBackdrop, toast } from './dom';
+import { fmtNum, fmtTime, h, mount, reveal, setBackdrop, toast } from './dom';
 import { setStage } from '../core/renderer';
 import { freeTime, freeWeather } from './events';
 import { stars } from './home';
@@ -15,7 +15,7 @@ import { enableTilt } from './settings';
 export function showPrerace(id: string): void {
   const e: EventSpec = id.startsWith('free-') ? freeRoam(id.slice(5), freeTime, freeWeather) : eventById(id)!;
   const c = city(e.city), ti = TYPE_INFO[e.type];
-  const eligible = VEHICLES.filter((v) => progress.owned.includes(v.id) && (e.kind === 'any' || v.kind === e.kind));
+  const eligible = VEHICLES.filter((v) => e.kind === 'any' || v.kind === e.kind);
   if (!eligible.find((v) => v.id === progress.vehicle) && eligible[0]) { progress.vehicle = eligible[0].id; save(); }
   const weekly = e.id === live.weeklyEvent;
   setStage(null); setBackdrop(null);
@@ -31,6 +31,7 @@ export function showPrerace(id: string): void {
       pr < e.minPR ? `Recommended PR ${e.minPR}. Yours is ${pr}: upgrade in the garage for a better chance.` : `Your PR ${pr} meets the recommended ${e.minPR}.`));
   };
   draw();
+  reveal(vpick);
   const best = progress.best[e.id];
   const isScore = e.type === 'drift' || e.type === 'nearmiss' || e.type === 'route';
   const targets = e.type === 'free' ? null : h('div.targets', {}, ...[0, 1, 2].map((i) => h('div', {}, stars(i + 1),
@@ -49,7 +50,6 @@ export function showPrerace(id: string): void {
     return row;
   };
   const start = async () => {
-    if (!eligible.length) { toast(e.kind === 'bus' ? 'You need a bus for this event. Get one in the garage.' : 'You need a three-wheeler for this event.'); return; }
     await unlockAudio();
     if (progress.controls === 'tilt') await enableTilt();
     sfx.select();

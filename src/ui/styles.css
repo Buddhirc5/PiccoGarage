@@ -456,7 +456,6 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
 .garage .info { padding: 0; gap: 10px; }
 .vmeta { display: flex; gap: 10px; align-items: center; margin-top: 4px; } .kind { font-size: 12px; color: var(--soft); }
 .gact .inuse { display: flex; gap: 8px; align-items: center; justify-content: center; height: 48px; border-radius: 999px; background: rgba(255,255,255,.08); font-size: 14px; font-weight: 600; color: #b8f5c8; }
-.gact .inuse.lock { color: #ffd59a; font-size: 13px; text-align: center; padding: 0 14px; }
 .gact .cta { height: 54px; }
 .paintwrap { display: grid; gap: 10px; width: 100%; } .finrow { display: flex; gap: 8px; } .swrow { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; }
 .fin { flex: 1; display: grid; padding: 8px 10px; border-radius: 14px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
@@ -612,9 +611,6 @@ body.driving .mbar { height: 38px; max-width: 250px; }
 #music:has(.mvid.show) { z-index: 80; }
 
 /* gem sinks */
-.lockrow { display: grid; gap: 8px; }
-.gembtn { justify-content: center; color: #bff1ff; box-shadow: inset 0 0 0 1px rgba(107,224,255,.45); }
-.gembtn .ico { color: #6be0ff; } .gembtn.off { opacity: .55; }
 .payday { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; text-align: left; background: rgba(107,224,255,.08); box-shadow: inset 0 0 0 1px rgba(107,224,255,.3); }
 .payday i { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(107,224,255,.16); color: #6be0ff; flex: none; }
 .payday div { display: grid; } .payday b { font-size: 14px; } .payday span { font-size: 12px; color: var(--soft); }
@@ -647,7 +643,6 @@ body.driving .mbar { height: 38px; max-width: 250px; }
    its own and the top bar sits over the left pane, so nothing hides below it. */
 :root { --card: rgba(255, 255, 255, .055); --cardline: rgba(255, 255, 255, .09); --gem: #6be0ff; }
 .i-gem, .day .i-gem, .rewards .i-gem, .rw .i-gem, .ntx small .i-gem { color: var(--gem); }
-.gembtn .i-gem { color: var(--gem); }
 :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .stagez:focus-visible { outline-offset: -6px; border-radius: 20px; }
 
@@ -674,7 +669,7 @@ body.stage3d :is(.tile2.plain, .weekly, .ocard, .fin, .chip) { backdrop-filter: 
 .garage .stand { position: absolute; inset: 0 26px 18px; pointer-events: none; }
 .garage .stagez .dots { bottom: 2px; pointer-events: none; }
 .dots { display: flex; justify-content: center; gap: 6px; } .dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .5); transition: width .3s var(--ease), background .3s; }
-.dots i.no { background: rgba(255, 255, 255, .2); } .dots i.on { width: 20px; background: #fff; }
+.dots i.on { width: 20px; background: #fff; }
 .garage .arrow { width: 42px; height: 42px; top: calc(50% - 30px); }
 .vname h2 { font-size: clamp(26px, 7.6cqw, 36px); }
 span.inuse { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 8px; border-radius: 999px; background: rgba(48, 209, 88, .16); color: #b8f5c8; font-size: 12.5px; font-weight: 650; flex: none; }

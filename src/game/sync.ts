@@ -15,7 +15,7 @@ export async function syncPlayer(onGift?: (coins: number, gems: number, note: st
     const snap = {
       level: level(), xp: progress.xp, coins: progress.coins, gems: progress.gems, stars: totalStars(),
       drives: progress.drives, km: Math.round(progress.km * 10) / 10, wins: progress.wins, vehicle: progress.vehicle,
-      owned: progress.owned, passengers: progress.passengers, escapes: progress.escapes, controls: progress.controls,
+      passengers: progress.passengers, escapes: progress.escapes, controls: progress.controls,
     };
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/picco_sync`, {
       method: 'POST',
