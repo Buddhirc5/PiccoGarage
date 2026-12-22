@@ -155,8 +155,10 @@ export async function buildWorld(city: CityDef, opt: WorldOptions): Promise<Worl
   g.add(sun, sun.target);
 
   // ── ground + road + pavements ──
-  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(2400, 2400)), keep(new THREE.MeshStandardMaterial({ map: groundMap, color: city.id === 'anuradhapura' ? 0xc8b8a0 : 0xb5bf9a, roughness: 1 })));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.03, cz); ground.receiveShadow = true;
+  // Tiled, not one 2.4 km quad: a triangle that size loses enough depth precision to be drawn over the road 5 cm above it.
+  // The polygon offset pushes it behind everything that lies on it.
+  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(2400, 2400, 32, 32)), keep(new THREE.MeshStandardMaterial({ map: groundMap, color: city.id === 'anuradhapura' ? 0xc8b8a0 : 0xb5bf9a, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 })));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.05, cz); ground.receiveShadow = true;
   g.add(ground);
   const roadMat = keep(new THREE.MeshStandardMaterial({ map: keep(asphalt(asphaltImg)), roughness: wet ? 0.28 : 0.82, metalness: wet ? 0.35 : 0.05, color: wet ? 0x8a8a8a : 0xffffff }));
   const road = new THREE.Mesh(keep(ribbon(tr, ROAD_HALF, 0.02, -ROAD_HALF, 0.02, 17.6)), roadMat);
