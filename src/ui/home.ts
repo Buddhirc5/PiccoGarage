@@ -6,6 +6,7 @@ import { city, vehicle } from '../game/data';
 import { challenges, dailyState, nextEvent, progress } from '../game/progress';
 import { h } from './dom';
 import { icon } from './icons';
+import { madeBy } from './landing';
 import { nav, shell, vehicleBadge } from './nav';
 import { showroom } from './showroom';
 
@@ -34,7 +35,8 @@ export function showHome(): void {
       h('button.tile2', { style: `--img:url(${city(progress.freeCity).image})`, onclick: () => { sfx.select(); nav.free(progress.freeCity); } }, h('span.tag', {}, icon('road', 14), 'Free Roam'), h('b', {}, city(progress.freeCity).name), h('small', {}, 'Drive, drift, roam')),
       h('button.tile2.plain', { onclick: () => nav.tab('events') }, d.canClaim ? h('span.dot') : null, icon('gift', 26), h('b', {}, d.canClaim ? 'Daily reward' : 'Challenges'), h('small', {}, d.canClaim ? 'Ready to claim' : `${doneCh} of ${ch.length} done today`)),
     ),
-    weekly ? h('button.weekly', { onclick: () => nav.prerace(weekly.id) }, icon('trophy', 20), h('div', {}, h('b', {}, 'Weekly · 2× rewards'), h('span', {}, weekly.title)), icon('chevR', 18)) : null),
+    weekly ? h('button.weekly', { onclick: () => nav.prerace(weekly.id) }, icon('trophy', 20), h('div', {}, h('b', {}, 'Weekly · 2× rewards'), h('span', {}, weekly.title)), icon('chevR', 18)) : null,
+    madeBy()),
   );
   shell('home', content, { stage: true });
   const room = showroom();

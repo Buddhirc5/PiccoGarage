@@ -2,6 +2,9 @@ import { CITIES, VEHICLES } from '../game/data';
 import { h, mount } from './dom';
 import { icon } from './icons';
 
+/** The maker's line, linking to the portfolio site. */
+export const madeBy = (): HTMLElement => h('a.madeby', { href: 'https://buddhisandeepa.com', target: '_blank', rel: 'noopener' }, 'Made by ', h('b', {}, 'Buddhi Sandeepa'));
+
 export function wordmark(): HTMLElement {
   return h('div.wordmark', {}, h('i'), 'Picco Garage');
 }
@@ -66,7 +69,7 @@ export function showLanding(onPlay: () => void): void {
   );
 
   const foot = h('footer.foot', {}, wordmark(), h('div.spacer'),
-    h('a', { href: '/privacy.html', target: '_blank' }, 'Privacy'), h('a', { href: '/terms.html', target: '_blank' }, 'Terms'), h('a', { href: '/credits.html', target: '_blank' }, 'Credits'));
+    h('a', { href: '/privacy.html', target: '_blank' }, 'Privacy'), h('a', { href: '/terms.html', target: '_blank' }, 'Terms'), h('a', { href: '/credits.html', target: '_blank' }, 'Credits'), madeBy());
 
   const page = h('div.screen.landing', {}, welcome, inside, fleet, cities, band, foot);
   mount(page);

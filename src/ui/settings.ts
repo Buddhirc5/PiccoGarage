@@ -4,6 +4,7 @@ import { saveSettings, settings } from '../core/settings';
 import { progress, save } from '../game/progress';
 import { h, toast } from './dom';
 import { icon } from './icons';
+import { madeBy } from './landing';
 
 /** iPhone needs a tap-triggered permission for the motion sensor. */
 export async function enableTilt(): Promise<boolean> {
@@ -54,6 +55,7 @@ export function openSettings(onClose?: () => void): void {
         h('div.sh-group', {}, 'Help'),
         row('target', 'Tutorial', h('button.pbtn.sm', { onclick: () => { progress.tutorial = false; save(); toast('The tutorial will show on your next drive.'); } }, 'Replay')),
         h('div.links', {}, h('a', { href: '/privacy.html', target: '_blank' }, 'Privacy'), h('a', { href: '/terms.html', target: '_blank' }, 'Terms'), h('a', { href: '/credits.html', target: '_blank' }, 'Credits')),
+        madeBy(),
       ),
     ));
   document.getElementById('app')!.append(scrim);
